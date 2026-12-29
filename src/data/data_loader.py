@@ -1,7 +1,11 @@
-"""Acquisition des prix depuis Yahoo Finance."""
+"""Acquisition et nettoyage des prix depuis Yahoo Finance."""
+
+from pathlib import Path
 
 import pandas as pd
 import yfinance as yf
+
+SAMPLE_PATH = Path(__file__).with_name("sample_prices.csv")
 
 
 def download_prices(tickers: list[str], start: str, end: str) -> pd.DataFrame:
@@ -39,3 +43,27 @@ def clean_prices(prices: pd.DataFrame) -> pd.DataFrame:
     if cleaned.empty:
         raise ValueError("Aucune date commune exploitable entre les séries")
     return cleaned
+
+
+def load_sample_prices(tickers: list[str]) -> pd.DataFrame:
+    """Charge l'échantillon hors ligne (prix figés, pas des données en direct)."""
+    sample = pd.read_csv(SAMPLE_PATH, index_col=0, parse_dates=True)
+    missing = [ticker for ticker in tickers if ticker not in sample.columns]
+    if missing:
+        raise ValueError(f"Tickers absents de l'échantillon : {missing}")
+    return sample[tickers]
+
+
+def load_market_data(tickers: list[str], start: str, end: str) -> pd.DataFrame:
+    """Télécharge puis nettoie les prix ; repli sur l'échantillon si Yahoo échoue.
+
+    prices.attrs["source"] vaut "live" (Yahoo Finance) ou "sample" (échantillon figé).
+    """
+    try:
+        prices = clean_prices(download_prices(tickers, start, end))
+        source = "live"
+    except ValueError:
+        prices = clean_prices(load_sample_prices(tickers))
+        source = "sample"
+    prices.attrs["source"] = source
+    return prices

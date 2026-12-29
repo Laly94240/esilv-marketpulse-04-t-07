@@ -63,3 +63,24 @@ def test_clean_prices_without_common_date_raises():
     prices = pd.DataFrame({"^GSPC": [1.0], "MSFT": [None]}, index=pd.to_datetime(["2026-01-05"]))
     with pytest.raises(ValueError):
         data_loader.clean_prices(prices)
+
+
+def test_load_market_data_live(monkeypatch):
+    monkeypatch.setattr(data_loader.yf, "Ticker", FakeTicker)
+    prices = data_loader.load_market_data(["^GSPC", "MSFT", "NVDA"], "2026-01-01", "2026-02-01")
+    assert prices.attrs["source"] == "live"
+    assert list(prices.columns) == ["^GSPC", "MSFT", "NVDA"]
+
+
+def test_load_market_data_falls_back_to_sample(monkeypatch):
+    monkeypatch.setattr(data_loader.yf, "Ticker", EmptyTicker)
+    prices = data_loader.load_market_data(["^GSPC", "MSFT", "NVDA"], "2026-01-01", "2026-02-01")
+    assert prices.attrs["source"] == "sample"
+    assert list(prices.columns) == ["^GSPC", "MSFT", "NVDA"]
+    assert not prices.empty
+    assert not prices.isna().any().any()
+
+
+def test_load_sample_prices_unknown_ticker_raises():
+    with pytest.raises(ValueError):
+        data_loader.load_sample_prices(["AAPL"])
