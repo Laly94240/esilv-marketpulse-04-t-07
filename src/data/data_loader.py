@@ -23,3 +23,19 @@ def download_prices(tickers: list[str], start: str, end: str) -> pd.DataFrame:
         close.name = ticker
         series.append(close)
     return pd.concat(series, axis=1).sort_index()
+
+
+def clean_prices(prices: pd.DataFrame) -> pd.DataFrame:
+    """Rend les séries comparables sur les mêmes dates.
+
+    Trie les dates, garde la dernière valeur en cas de doublon, supprime les dates
+    où une série manque (pas d'interpolation) et les prix non strictement positifs.
+    Lève ValueError s'il ne reste aucune date.
+    """
+    cleaned = prices.sort_index(kind="stable")
+    cleaned = cleaned[~cleaned.index.duplicated(keep="last")]
+    cleaned = cleaned.dropna(how="any")
+    cleaned = cleaned[(cleaned > 0).all(axis=1)]
+    if cleaned.empty:
+        raise ValueError("Aucune date commune exploitable entre les séries")
+    return cleaned

@@ -30,3 +30,36 @@ def test_download_prices_empty_raises(monkeypatch):
     monkeypatch.setattr(data_loader.yf, "Ticker", EmptyTicker)
     with pytest.raises(ValueError):
         data_loader.download_prices(["MSFT"], "2026-01-01", "2026-02-01")
+
+
+def make_raw_prices():
+    idx = pd.to_datetime(
+        ["2026-01-07", "2026-01-05", "2026-01-06", "2026-01-06", "2026-01-08", "2026-01-09"]
+    )
+    return pd.DataFrame(
+        {
+            "^GSPC": [103.0, 100.0, 101.0, 102.0, 104.0, 105.0],
+            "MSFT": [203.0, 200.0, 201.0, 202.0, None, 205.0],
+            "NVDA": [53.0, 50.0, 51.0, 52.0, 54.0, 0.0],
+        },
+        index=idx,
+    )
+
+
+def test_clean_prices_sorts_and_removes_duplicates():
+    cleaned = data_loader.clean_prices(make_raw_prices())
+    assert list(cleaned.index) == list(pd.to_datetime(["2026-01-05", "2026-01-06", "2026-01-07"]))
+    assert cleaned["^GSPC"].tolist() == [100.0, 102.0, 103.0]
+
+
+def test_clean_prices_drops_missing_and_non_positive():
+    cleaned = data_loader.clean_prices(make_raw_prices())
+    assert not cleaned.isna().any().any()
+    assert (cleaned > 0).all().all()
+    assert len(cleaned) == 3
+
+
+def test_clean_prices_without_common_date_raises():
+    prices = pd.DataFrame({"^GSPC": [1.0], "MSFT": [None]}, index=pd.to_datetime(["2026-01-05"]))
+    with pytest.raises(ValueError):
+        data_loader.clean_prices(prices)
