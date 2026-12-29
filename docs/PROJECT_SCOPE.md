@@ -1,6 +1,6 @@
 # MarketPulse: project scope
 
-Version 1, 29 December 2026.
+Version 1.1, 29 December 2026 (section 9 updated: automatic release).
 Validation of the tickers by the instructor: pending.
 
 ## 1. Team and repository
@@ -114,7 +114,7 @@ Each issue has an objective, acceptance criteria, a developer, a reviewer and a 
 | #19 | Risk metrics (optional) | Charlotte | Maxime |
 | #21 | CI with GitHub Actions | Charlotte | Maxime |
 
-Still open: dashboard connected to `load_market_data` and to the analytics functions (Laly), final README (Maxime), release `v1.0.0`.
+Final items: dashboard connected to `load_market_data` and to the analytics functions (Laly), final README (#28, Maxime).
 
 ## 8. Run and test
 
@@ -133,7 +133,7 @@ Then open http://127.0.0.1:8050 in a browser.
 
 ## 9. Versioning
 
-Semantic versioning. An annotated tag `v1.0.0` is created by hand on `main` after the final review, for the submission.
+Semantic versioning with Conventional Commits. After each merge on `main` with a green CI, the Release workflow (`.github/workflows/release.yml`) runs `scripts/next_version.sh` and creates an annotated tag and a GitHub release. `feat` gives a new minor version, `fix` a new patch version, other commit types no new version. The version of the submission is the last tag on `main`.
 
 ## 10. Risks, dependencies and exclusions
 
