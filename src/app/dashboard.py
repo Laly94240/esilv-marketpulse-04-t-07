@@ -1,4 +1,3 @@
-
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -28,9 +27,7 @@ error_message = None
 
 try:
     prices = download_prices(
-        tickers,
-        start_date.strftime("%Y-%m-%d"),
-        end_date.strftime("%Y-%m-%d")
+        tickers, start_date.strftime("%Y-%m-%d"), end_date.strftime("%Y-%m-%d")
     )
 
     # Keep only dates available for all three assets
@@ -59,39 +56,29 @@ def create_figure(selected_prices):
 
     fig = go.Figure()
 
-    fig.add_trace(go.Scatter(
-        x=base100.index,
-        y=base100["^GSPC"],
-        mode="lines",
-        name=benchmark_name
-    ))
+    fig.add_trace(
+        go.Scatter(x=base100.index, y=base100["^GSPC"], mode="lines", name=benchmark_name)
+    )
 
-    fig.add_trace(go.Scatter(
-        x=base100.index,
-        y=base100["NVDA"],
-        mode="lines",
-        name=instrument_1_name
-    ))
+    fig.add_trace(
+        go.Scatter(x=base100.index, y=base100["NVDA"], mode="lines", name=instrument_1_name)
+    )
 
-    fig.add_trace(go.Scatter(
-        x=base100.index,
-        y=base100["MSFT"],
-        mode="lines",
-        name=instrument_2_name
-    ))
+    fig.add_trace(
+        go.Scatter(x=base100.index, y=base100["MSFT"], mode="lines", name=instrument_2_name)
+    )
 
     fig.update_layout(
         title="Performance comparison (Base 100)",
         xaxis_title="Date",
         yaxis_title="Performance",
-        template="plotly_white"
+        template="plotly_white",
     )
 
     return fig
 
 
 if not prices.empty:
-
     available_dates = prices.index.strftime("%Y-%m-%d").tolist()
 
     initial_fig = create_figure(prices)
@@ -103,7 +90,7 @@ if not prices.empty:
     initial_values = [
         f"{initial_benchmark}%",
         f"{initial_instrument_1}%",
-        f"{initial_instrument_2}%"
+        f"{initial_instrument_2}%",
     ]
 
 else:
@@ -112,55 +99,44 @@ else:
     initial_values = ["N/A", "N/A", "N/A"]
 
 
-app.layout = html.Div([
-
-    html.H1("MarketPulse"),
-
-    html.P("Financial Market Dashboard"),
-
-    html.P(
-        error_message if error_message else
-        "Data downloaded from Yahoo Finance.",
-        className="demo-notice" if error_message else None
-    ),
-
-    html.Div([
-
-        html.Div([
-            html.H3(benchmark_name),
-            html.H2(initial_values[0], id="benchmark-kpi")
-        ], className="kpi-card"),
-
-        html.Div([
-            html.H3(instrument_1_name),
-            html.H2(initial_values[1], id="instrument-1-kpi")
-        ], className="kpi-card"),
-
-        html.Div([
-            html.H3(instrument_2_name),
-            html.H2(initial_values[2], id="instrument-2-kpi")
-        ], className="kpi-card")
-
-    ], className="kpi-container"),
-
-    html.H3("Select a period"),
-
-    dcc.DatePickerRange(
-        id="date-range",
-        start_date=available_dates[0] if available_dates else None,
-        end_date=available_dates[-1] if available_dates else None,
-        min_date_allowed=available_dates[0] if available_dates else None,
-        max_date_allowed=available_dates[-1] if available_dates else None,
-        display_format="DD/MM/YYYY",
-        disabled=prices.empty
-    ),
-
-    dcc.Graph(
-        id="performance-chart",
-        figure=initial_fig
-    )
-
-])
+app.layout = html.Div(
+    [
+        html.H1("MarketPulse"),
+        html.P("Financial Market Dashboard"),
+        html.P(
+            error_message if error_message else "Data downloaded from Yahoo Finance.",
+            className="demo-notice" if error_message else None,
+        ),
+        html.Div(
+            [
+                html.Div(
+                    [html.H3(benchmark_name), html.H2(initial_values[0], id="benchmark-kpi")],
+                    className="kpi-card",
+                ),
+                html.Div(
+                    [html.H3(instrument_1_name), html.H2(initial_values[1], id="instrument-1-kpi")],
+                    className="kpi-card",
+                ),
+                html.Div(
+                    [html.H3(instrument_2_name), html.H2(initial_values[2], id="instrument-2-kpi")],
+                    className="kpi-card",
+                ),
+            ],
+            className="kpi-container",
+        ),
+        html.H3("Select a period"),
+        dcc.DatePickerRange(
+            id="date-range",
+            start_date=available_dates[0] if available_dates else None,
+            end_date=available_dates[-1] if available_dates else None,
+            min_date_allowed=available_dates[0] if available_dates else None,
+            max_date_allowed=available_dates[-1] if available_dates else None,
+            display_format="DD/MM/YYYY",
+            disabled=prices.empty,
+        ),
+        dcc.Graph(id="performance-chart", figure=initial_fig),
+    ]
+)
 
 
 @app.callback(
@@ -169,7 +145,7 @@ app.layout = html.Div([
     Output("instrument-1-kpi", "children"),
     Output("instrument-2-kpi", "children"),
     Input("date-range", "start_date"),
-    Input("date-range", "end_date")
+    Input("date-range", "end_date"),
 )
 def update_chart(start_date, end_date):
 
@@ -181,17 +157,11 @@ def update_chart(start_date, end_date):
     if selected_prices.empty:
         return go.Figure(), "N/A", "N/A", "N/A"
 
-    benchmark_performance = calculate_performance(
-        selected_prices["^GSPC"]
-    )
+    benchmark_performance = calculate_performance(selected_prices["^GSPC"])
 
-    instrument_1_performance = calculate_performance(
-        selected_prices["NVDA"]
-    )
+    instrument_1_performance = calculate_performance(selected_prices["NVDA"])
 
-    instrument_2_performance = calculate_performance(
-        selected_prices["MSFT"]
-    )
+    instrument_2_performance = calculate_performance(selected_prices["MSFT"])
 
     new_fig = create_figure(selected_prices)
 
@@ -199,7 +169,7 @@ def update_chart(start_date, end_date):
         new_fig,
         f"{benchmark_performance}%",
         f"{instrument_1_performance}%",
-        f"{instrument_2_performance}%"
+        f"{instrument_2_performance}%",
     )
 
 
